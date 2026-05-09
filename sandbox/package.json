@@ -1,0 +1,20 @@
+{
+  "name": "zenith-reverse-sandbox",
+  "version": "0.1.0",
+  "description": "Zenith-Reverse Node.js 沙箱执行环境",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test test.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "vm2": "^3.9.19",
+    "winston": "^3.11.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

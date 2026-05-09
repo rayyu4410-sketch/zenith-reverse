@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # Python 主服务 - 核心逆向工程引擎
+  python-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    container_name: zenith-python
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - ./logs:/app/logs
+      - ./plugins:/app/plugins
+    environment:
+      - PYTHONUNBUFFERED=1
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - NODE_SERVICE_URL=http://node-service:3000
+    env_file:
+      - .env
+    networks:
+      - zenith-network
+    depends_on:
+      - node-service
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Node.js 沙箱服务 - JavaScript 执行环境
+  node-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    container_name: zenith-node
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./sandbox:/app/sandbox
+      - ./logs:/app/logs
+    environment:
+      - NODE_ENV=production
+      - SANDBOX_TIMEOUT=${SANDBOX_TIMEOUT:-30000}
+      - MAX_MEMORY=${MAX_MEMORY:-512}
+    networks:
+      - zenith-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+networks:
+  zenith-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  logs-data:
+    driver: local
